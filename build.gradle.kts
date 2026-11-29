@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.vertx.core)
     implementation(libs.vertx.web)
     implementation(libs.vertx.pg.client)
+    implementation(libs.password4j)
 
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.junit.jupiter)
