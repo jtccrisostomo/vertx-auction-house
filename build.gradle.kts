@@ -31,6 +31,8 @@ dependencies {
     testRuntimeOnly(libs.flyway.postgresql)
     testRuntimeOnly(libs.postgresql.jdbc)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    compileOnly(libs.spotbugs.annotations)
 }
 
 java {

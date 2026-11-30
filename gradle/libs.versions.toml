@@ -9,6 +9,7 @@ testcontainers = "2.0.5"
 flyway = "13.13.0"
 postgresql = "42.7.14"
 password4j = "1.8.4"
+spotbugsAnnotations = "4.10.5"
 
 [libraries]
 vertx-core = { module = "io.vertx:vertx-core", version.ref = "vertx" }
@@ -27,6 +28,8 @@ flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", versio
 postgresql-jdbc = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 
 password4j = { module = "com.password4j:password4j", version.ref = "password4j" }
+
+spotbugs-annotations = { module = "com.github.spotbugs:spotbugs-annotations", version.ref = "spotbugsAnnotations" }
 
 [plugins]
 spotbugs = { id = "com.github.spotbugs", version.ref = "spotbugs" }
