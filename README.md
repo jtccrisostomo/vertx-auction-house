@@ -152,40 +152,33 @@ The application uses the following environment variables:
 | `POSTGRES_DB` | Required | Database name |
 | `POSTGRES_USER` | Required | Database username |
 | `POSTGRES_PASSWORD` | Required | Database password |
+| `JWT_SECRET` | Required | JWT signing secret |
 
-Docker Compose reads `.env` automatically. The Java application
-requires these variables to be set in its process environment.
+Docker Compose reads .env automatically. The Gradle run task loads
+variables from .env into the Java application's environment.
 
 Use the same database credentials configured in `.env`.
 
-#### Windows (PowerShell)
+### Local Development Setup
+
+Ensure Docker is running and `.env` is configured.
+
+Prepare the database and apply migrations:
+
+**Windows (PowerShell):**
 
 ```powershell
-$env:POSTGRES_HOST = "127.0.0.1"
-$env:POSTGRES_PORT = "5432"
-$env:POSTGRES_DB = "auction_house"
-$env:POSTGRES_USER = "auction_user"
-
-$env:POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new(
-    '',
-    (Read-Host "Database password" -AsSecureString)
-).Password
+.\gradlew.bat devSetup
 ```
 
-#### Linux or macOS (Bash)
+**Linux or macOS:**
 
 ```bash
-export POSTGRES_HOST=127.0.0.1
-export POSTGRES_PORT=5432
-export POSTGRES_DB=auction_house
-export POSTGRES_USER=auction_user
-
-read -rs -p "Database password: " POSTGRES_PASSWORD
-echo
-export POSTGRES_PASSWORD
+./gradlew devSetup
 ```
 
-Never hardcode database credentials in the application source code.
+The Gradle `run` task automatically loads local environment variables
+from `.env`. No manual environment variable exports are required.
 
 ### Build
 

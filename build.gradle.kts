@@ -87,3 +87,41 @@ tasks.jacocoTestReport {
         csv.required = false
     }
 }
+
+val startDevDatabase = tasks.register<Exec>("startDevDatabase") {
+    group = "development"
+    description = "Start the local PostgreSQL container."
+    commandLine("docker", "compose", "up", "-d", "postgres")
+}
+
+val migrateDevDatabase = tasks.register<Exec>("migrateDevDatabase") {
+    group = "development"
+    description = "Apply Flyway database migrations."
+    dependsOn(startDevDatabase)
+    commandLine("docker", "compose", "run", "--rm", "flyway", "migrate")
+}
+
+tasks.register("devSetup") {
+    group = "development"
+    description = "Prepare the local development database."
+    dependsOn(migrateDevDatabase)
+}
+
+tasks.named<JavaExec>("run") {
+    val envFile = layout.projectDirectory.file(".env").asFile
+
+    if (envFile.exists()) {
+        envFile.readLines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .filter { "=" in it }
+            .forEach { line ->
+                val name = line.substringBefore("=").trim()
+                val value = line.substringAfter("=").trim()
+                    .removeSurrounding("\"")
+                    .removeSurrounding("'")
+
+                environment(name, value)
+            }
+    }
+}
