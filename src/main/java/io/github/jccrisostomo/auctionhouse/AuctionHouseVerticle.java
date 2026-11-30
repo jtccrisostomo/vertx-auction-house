@@ -4,9 +4,11 @@ package io.github.jccrisostomo.auctionhouse;
 import io.github.jccrisostomo.auctionhouse.config.DatabaseConfig;
 import io.github.jccrisostomo.auctionhouse.persistence.CredentialRepository;
 import io.github.jccrisostomo.auctionhouse.persistence.DatabasePool;
+import io.github.jccrisostomo.auctionhouse.persistence.UserRepository;
 import io.github.jccrisostomo.auctionhouse.security.JwtTokenService;
 import io.github.jccrisostomo.auctionhouse.security.PasswordHasher;
 import io.github.jccrisostomo.auctionhouse.service.AuthenticationService;
+import io.github.jccrisostomo.auctionhouse.web.AccountAuthorizationHandler;
 import io.github.jccrisostomo.auctionhouse.web.LoginRoutes;
 import io.vertx.core.Future;
 import io.vertx.core.VerticleBase;
@@ -65,6 +67,9 @@ public class AuctionHouseVerticle extends VerticleBase {
 
         router.get("/auth/me")
                 .handler(tokens.authenticationHandler())
+                .handler(AccountAuthorizationHandler.create(
+                        new UserRepository(databasePool)
+                ))
                 .handler(this::handleCurrentUser);
 
         return vertx.createHttpServer()
@@ -74,10 +79,9 @@ public class AuctionHouseVerticle extends VerticleBase {
     }
 
     private void handleCurrentUser(RoutingContext ctx) {
-        String userId = ctx.userContext()
-                .get()
-                .principal()
-                .getString("sub");
+        String userId = AccountAuthorizationHandler.currentUser(ctx)
+                .id()
+                .toString();
 
         JsonObject response = new JsonObject()
                 .put("user_id", userId);
