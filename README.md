@@ -37,6 +37,7 @@ transactional consistency, and real-time auction events.
 - Version-controlled Git hooks
 - JWT-protected REST endpoints
 - Database-backed account status authorization
+- Role-based authorization (RBAC)
 
 ### Planned
 

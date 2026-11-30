@@ -9,13 +9,17 @@ import io.github.jccrisostomo.auctionhouse.persistence.DatabasePool;
 import io.github.jccrisostomo.auctionhouse.persistence.OrganizationRepository;
 import io.github.jccrisostomo.auctionhouse.persistence.UserRepository;
 import io.github.jccrisostomo.auctionhouse.security.JwtTokenService;
+import io.github.jccrisostomo.auctionhouse.web.AccountAuthorizationHandler;
+import io.github.jccrisostomo.auctionhouse.web.RoleAuthorizationHandler;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
+import io.vertx.core.http.HttpServer;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.auth.JWTOptions;
 import io.vertx.ext.auth.PubSecKeyOptions;
 import io.vertx.ext.auth.jwt.JWTAuth;
 import io.vertx.ext.auth.jwt.JWTAuthOptions;
+import io.vertx.ext.web.Router;
 import io.vertx.sqlclient.Pool;
 import io.vertx.sqlclient.Tuple;
 import org.flywaydb.core.Flyway;
@@ -270,7 +274,71 @@ class ProtectedRouteIntegrationTest {
         assertEquals(200, response.statusCode());
     }
 
+    @Test
+    void allowsAdminOnAdminOnlyRoute() throws Exception {
+        User user = createUser(Role.ADMIN);
+        String token = tokens.issue(user.id());
+
+        HttpResponse<String> response = getRoleProtected(
+                "/test/admin",
+                token
+        );
+
+        assertEquals(200, response.statusCode());
+    }
+
+    @Test
+    void rejectsRegularUserOnAdminOnlyRoute() throws Exception {
+        User user = createUser(Role.USER);
+        String token = tokens.issue(user.id());
+
+        HttpResponse<String> response = getRoleProtected(
+                "/test/admin",
+                token
+        );
+
+        assertEquals(403, response.statusCode());
+    }
+
+    @Test
+    void enforcesRoleChangeAfterTokenIssuance() throws Exception {
+        User user = createUser(Role.ADMIN);
+        String token = tokens.issue(user.id());
+
+        await(
+                pool.preparedQuery(
+                        "UPDATE users SET role = $1 WHERE id = $2"
+                ).execute(
+                        Tuple.of(Role.USER.name(), user.id())
+                )
+        );
+
+        HttpResponse<String> response = getRoleProtected(
+                "/test/admin",
+                token
+        );
+
+        assertEquals(403, response.statusCode());
+    }
+
+    @Test
+    void rejectsRequestWithoutAuthorizedAccount() throws Exception {
+        User user = createUser(Role.ADMIN);
+        String token = tokens.issue(user.id());
+
+        HttpResponse<String> response = getRoleProtected(
+                "/test/missing-account",
+                token
+        );
+
+        assertEquals(403, response.statusCode());
+    }
+
     private User createUser() throws Exception {
+        return createUser(Role.USER);
+    }
+
+    private User createUser(Role role) throws Exception {
         OrganizationRepository organizationRepository =
                 new OrganizationRepository(pool);
 
@@ -288,20 +356,62 @@ class ProtectedRouteIntegrationTest {
                         organization.id(),
                         "trader-" + UUID.randomUUID(),
                         "test-only-hash",
-                        Role.USER
+                        role
                 )
         );
+    }
+
+    private HttpResponse<String> getRoleProtected(
+            String path,
+            String token
+    ) throws Exception {
+        Router router = Router.router(vertx);
+
+        router.get("/test/admin")
+                .handler(tokens.authenticationHandler())
+                .handler(AccountAuthorizationHandler.create(
+                        new UserRepository(pool)
+                ))
+                .handler(RoleAuthorizationHandler.require(Role.ADMIN))
+                .handler(ctx -> ctx.response()
+                        .setStatusCode(200)
+                        .end());
+
+        router.get("/test/missing-account")
+                .handler(tokens.authenticationHandler())
+                .handler(RoleAuthorizationHandler.require(Role.ADMIN))
+                .handler(ctx -> ctx.response()
+                        .setStatusCode(200)
+                        .end());
+
+        HttpServer server = await(
+                vertx.createHttpServer()
+                        .requestHandler(router)
+                        .listen(0, "127.0.0.1")
+        );
+
+        try {
+            return get(server.actualPort(), path, token);
+        } finally {
+            await(server.close());
+        }
     }
 
     private HttpResponse<String> get(
             String path,
             String token
     ) throws Exception {
+        return get(verticle.actualPort(), path, token);
+    }
+
+    private HttpResponse<String> get(
+            int port,
+            String path,
+            String token
+    ) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(
-                        "http://127.0.0.1:"
-                                + verticle.actualPort()
-                                + path
+                        "http://127.0.0.1:" + port + path
                 ));
 
         if (token != null) {
