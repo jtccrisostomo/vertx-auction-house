@@ -35,6 +35,7 @@ transactional consistency, and real-time auction events.
 - Automated code quality and static analysis
 - Continuous integration and test coverage reporting
 - Version-controlled Git hooks
+- JWT-protected REST endpoints
 
 ### Planned
 
@@ -221,6 +222,27 @@ and database are available.
 |--------|----------|-------------|
 | GET | `/health` | Application liveness check |
 | GET | `/ready` | Database connectivity and readiness check |
+| GET | `/auth/me` | Retrieve the authenticated user's ID |
+
+### Current User
+
+`GET /auth/me`
+
+Requires a valid JWT in the Authorization header.
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Returns HTTP 200 when the token is valid.
+
+```json
+{
+  "user_id": "5cdfde6f-7828-4aec-9828-26c26dd3e465"
+}
+```
+
+Returns HTTP 401 when the token is missing, invalid, or expired.
 
 ### Liveness Check
 

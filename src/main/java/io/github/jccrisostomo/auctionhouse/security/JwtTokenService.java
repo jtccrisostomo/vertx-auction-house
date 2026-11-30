@@ -8,6 +8,7 @@ import io.vertx.ext.auth.PubSecKeyOptions;
 import io.vertx.ext.auth.authentication.TokenCredentials;
 import io.vertx.ext.auth.jwt.JWTAuth;
 import io.vertx.ext.auth.jwt.JWTAuthOptions;
+import io.vertx.ext.web.handler.JWTAuthHandler;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
@@ -72,5 +73,9 @@ public final class JwtTokenService {
                         user.principal().getString("sub")
                 )
         );
+    }
+
+    public JWTAuthHandler authenticationHandler() {
+        return JWTAuthHandler.create(provider);
     }
 }
