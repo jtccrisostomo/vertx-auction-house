@@ -36,6 +36,7 @@ transactional consistency, and real-time auction events.
 - Continuous integration and test coverage reporting
 - Version-controlled Git hooks
 - JWT-protected REST endpoints
+- Database-backed account status authorization
 
 ### Planned
 
@@ -234,7 +235,7 @@ Requires a valid JWT in the Authorization header.
 Authorization: Bearer <access_token>
 ```
 
-Returns HTTP 200 when the token is valid.
+Returns HTTP 200 when the token is valid and the account is active.
 
 ```json
 {
@@ -242,7 +243,12 @@ Returns HTTP 200 when the token is valid.
 }
 ```
 
-Returns HTTP 401 when the token is missing, invalid, or expired.
+Returns HTTP 401 when the token is missing, invalid, or expired,
+or when the associated user does not exist.
+
+Returns HTTP 403 when the account is blocked.
+
+Returns HTTP 503 when the account lookup fails.
 
 ### Liveness Check
 
