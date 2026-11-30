@@ -63,10 +63,30 @@ public class AuctionHouseVerticle extends VerticleBase {
                 tokens
         );
 
+        router.get("/auth/me")
+                .handler(tokens.authenticationHandler())
+                .handler(this::handleCurrentUser);
+
         return vertx.createHttpServer()
                 .requestHandler(router)
                 .listen(port)
                 .onSuccess(server -> actualPort = server.actualPort());
+    }
+
+    private void handleCurrentUser(RoutingContext ctx) {
+        String userId = ctx.userContext()
+                .get()
+                .principal()
+                .getString("sub");
+
+        JsonObject response = new JsonObject()
+                .put("user_id", userId);
+
+        ctx.response()
+                .setStatusCode(200)
+                .putHeader("Content-Type", "application/json")
+                .putHeader("Cache-Control", "no-store")
+                .end(response.encode());
     }
 
     private void handleHealth(RoutingContext ctx) {
