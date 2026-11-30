@@ -9,4 +9,10 @@ public record StoredCredentials(
         String passwordHash,
         UserStatus status
 ) {
+
+    @Override
+    public String toString() {
+        return "StoredCredentials[userId=" + userId
+                + ", passwordHash=[REDACTED], status=" + status + "]";
+    }
 }
