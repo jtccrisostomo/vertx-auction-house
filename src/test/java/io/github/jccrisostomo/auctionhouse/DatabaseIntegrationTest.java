@@ -86,7 +86,8 @@ class DatabaseIntegrationTest {
 
         try {
             AuctionHouseVerticle verticle =
-                    new AuctionHouseVerticle(0, config);
+                    new AuctionHouseVerticle(0, config,
+                            "test-only-jwt-signing-secret-at-least-32-bytes");
 
             vertx.deployVerticle(verticle)
                     .toCompletionStage()

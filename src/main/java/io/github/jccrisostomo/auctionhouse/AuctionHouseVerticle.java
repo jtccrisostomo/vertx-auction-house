@@ -2,7 +2,12 @@
 package io.github.jccrisostomo.auctionhouse;
 
 import io.github.jccrisostomo.auctionhouse.config.DatabaseConfig;
+import io.github.jccrisostomo.auctionhouse.persistence.CredentialRepository;
 import io.github.jccrisostomo.auctionhouse.persistence.DatabasePool;
+import io.github.jccrisostomo.auctionhouse.security.JwtTokenService;
+import io.github.jccrisostomo.auctionhouse.security.PasswordHasher;
+import io.github.jccrisostomo.auctionhouse.service.AuthenticationService;
+import io.github.jccrisostomo.auctionhouse.web.LoginRoutes;
 import io.vertx.core.Future;
 import io.vertx.core.VerticleBase;
 import io.vertx.core.json.JsonObject;
@@ -16,13 +21,19 @@ public class AuctionHouseVerticle extends VerticleBase {
 
     private final int port;
     private final DatabaseConfig databaseConfig;
+    private final String jwtSecret;
 
     private int actualPort;
     private Pool databasePool;
 
-    public AuctionHouseVerticle(int port, DatabaseConfig databaseConfig) {
+    public AuctionHouseVerticle(
+            int port,
+            DatabaseConfig databaseConfig,
+            String jwtSecret
+    ) {
         this.port = port;
         this.databaseConfig = databaseConfig;
+        this.jwtSecret = jwtSecret;
     }
 
     @Override
@@ -33,6 +44,24 @@ public class AuctionHouseVerticle extends VerticleBase {
 
         router.get("/health").handler(this::handleHealth);
         router.get("/ready").handler(this::handleReadiness);
+
+        JwtTokenService tokens = new JwtTokenService(
+                vertx,
+                jwtSecret
+        );
+
+        AuthenticationService authenticationService =
+                new AuthenticationService(
+                        vertx,
+                        new CredentialRepository(databasePool),
+                        new PasswordHasher()
+                );
+
+        LoginRoutes.register(
+                router,
+                authenticationService,
+                tokens
+        );
 
         return vertx.createHttpServer()
                 .requestHandler(router)

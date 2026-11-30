@@ -33,7 +33,8 @@ class AuctionHouseVerticleTest {
                 "test_only"
         );
 
-        verticle = new AuctionHouseVerticle(0, databaseConfig);
+        verticle = new AuctionHouseVerticle(0, databaseConfig,
+                "test-only-jwt-signing-secret-at-least-32-bytes");
 
         vertx.deployVerticle(verticle)
                 .toCompletionStage()
